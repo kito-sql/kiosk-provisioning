@@ -1,12 +1,12 @@
 # 🖥️ DietPi Kiosk & Gesture Control Signage Provisioning
 
 [![Ansible](https://img.shields.io/badge/Ansible-EE0000?style=for-the-badge&logo=ansible&logoColor=white)](#)
-[![Raspberry Pi 5](https://img.shields.io/badge/Raspberry%20Pi%205-C51A4A?style=for-the-badge&logo=Raspberry-Pi&logoColor=white)](#)
+[![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-C51A4A?style=for-the-badge&logo=Raspberry-Pi&logoColor=white)](#)
 [![DietPi](https://img.shields.io/badge/DietPi-005B96?style=for-the-badge&logo=linux&logoColor=white)](#)
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](#)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7?style=for-the-badge&logo=google&logoColor=white)](#)
 
-> Automated **Ansible playbook fleet provisioning** for transforming a **DietPi OS Raspberry Pi 5** into a production-grade **ScreenFlex Signage Kiosk** powered by **MediaPipe real-time hand gesture tracking**.
+> Automated **Ansible playbook fleet provisioning** for transforming a **DietPi OS Raspberry Pi 4 / 5** into a production-grade **ScreenFlex Signage Kiosk** powered by **MediaPipe real-time hand gesture tracking**.
 
 ---
 
@@ -71,7 +71,7 @@ graph TD
 ## 📋 Prerequisites
 
 ### Target Device
-- **Hardware:** Raspberry Pi 5 (ARM64)
+- **Hardware:** Raspberry Pi 4 / 5 (ARM64)
 - **OS:** Fresh [DietPi OS](https://dietpi.com/) installation
 - **Connectivity:** Network reachable with SSH enabled
 - **Credentials:** Root access (`root` / `flex`)
