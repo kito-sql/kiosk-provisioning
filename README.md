@@ -1,4 +1,4 @@
-# 🖥️ DietPi Kiosk & Gesture Control Signage Provisioning
+# DietPi Kiosk & Gesture Control Signage Provisioning
 
 [![Ansible](https://img.shields.io/badge/Ansible-EE0000?style=for-the-badge&logo=ansible&logoColor=white)](#)
 [![Raspberry Pi 5](https://img.shields.io/badge/Raspberry%20Pi%205-C51A4A?style=for-the-badge&logo=Raspberry-Pi&logoColor=white)](#)
@@ -10,19 +10,19 @@
 
 ---
 
-## 🌟 Key Features
+## Key Features
 
-- 🖐️ **MediaPipe Gesture Engine** — Real-time hand tracking and spatial gesture overlay for interactive kiosk displays.
-- 🔌 **Dynamic Hot-Pluggable Hardware** — `udev` rule integration (`BindsTo=dev-video0.device`) automatically manages `gesture-engine.service` on camera plug/unplug.
-- 📶 **Interactive Wi-Fi Provisioning Overlay** — Fallback UI and interactive setup triggered at boot or dynamically via emergency hotkey (`Ctrl + Win + W`).
-- ⚡ **Optimized Display Stack** — Unprivileged X11 (`DISPLAY=:0`) running Openbox window manager, `picom` compositor, and portrait mode screen rotation.
-- 🏎️ **Accelerated CPU Rendering** — Chromium kiosk running ScreenFlex Player via SwiftShader CPU rendering (`--use-gl=swiftshader --disable-gpu`).
-- 🐍 **Modern Python Tooling** — Managed via `uv` with reproducible Python 3.11 virtual environments locked at `/home/.venv`.
-- 🔄 **Incremental Push & Fast Tagging** — Ansible tag support (`--tags "python"`) for rapid sub-minute deployment of script updates without re-provisioning OS stack.
+- **MediaPipe Gesture Engine** — Real-time hand tracking and spatial gesture overlay for interactive kiosk displays.
+- **Dynamic Hot-Pluggable Hardware** — `udev` rule integration (`BindsTo=dev-video0.device`) automatically manages `gesture-engine.service` on camera plug/unplug.
+- **Interactive Wi-Fi Provisioning Overlay** — Fallback UI and interactive setup triggered at boot or dynamically via emergency hotkey (`Ctrl + Win + W`).
+- **Optimized Display Stack** — Unprivileged X11 (`DISPLAY=:0`) running Openbox window manager, `picom` compositor, and portrait mode screen rotation.
+- **Accelerated CPU Rendering** — Chromium kiosk running ScreenFlex Player via SwiftShader CPU rendering (`--use-gl=swiftshader --disable-gpu`).
+- **Modern Python Tooling** — Managed via `uv` with reproducible Python 3.11 virtual environments locked at `/home/.venv`.
+- **Incremental Push & Fast Tagging** — Ansible tag support (`--tags "python"`) for rapid sub-minute deployment of script updates without re-provisioning OS stack.
 
 ---
 
-## 🏗️ Architecture & Boot Order
+## Architecture & Boot Order
 
 ```mermaid
 graph TD
@@ -41,15 +41,15 @@ graph TD
 
 | Role | Tag | Purpose & Responsibilities |
 |---|---|---|
-| 📦 `common` | `common`, `system` | Configures 2 GB swap file, installs 30+ APT packages (Chromium, Openbox, picom, OpenCV, PyQt5, Flask, etc.) |
-| 🌐 `network` | `network`, `system` | Sets up `eth0` network interfaces, NetworkManager config, USB camera udev rules, and disables unused kernel modules |
-| 🖥️ `kiosk` | `kiosk` | Provisions `kiosk` system user, Openbox `rc.xml`, picom compositor, Xorg configs, and portrait rotation scripts |
-| 🐍 `python_env` | `python_env` | Installs `uv` package manager, sets up Python 3.11 virtualenv at `/home/.venv`, and pins dependencies |
-| ⚙️ `services` | `services`, `python` | Deploys Python gesture/Wi-Fi scripts, systemd unit files & drop-ins, boot splash, and installs ScreenFlex Player .deb |
+| `common` | `common`, `system` | Configures 2 GB swap file, installs 30+ APT packages (Chromium, Openbox, picom, OpenCV, PyQt5, Flask, etc.) |
+| `network` | `network`, `system` | Sets up `eth0` network interfaces, NetworkManager config, USB camera udev rules, and disables unused kernel modules |
+| `kiosk` | `kiosk` | Provisions `kiosk` system user, Openbox `rc.xml`, picom compositor, Xorg configs, and portrait rotation scripts |
+| `python_env` | `python_env` | Installs `uv` package manager, sets up Python 3.11 virtualenv at `/home/.venv`, and pins dependencies |
+| `services` | `services`, `python` | Deploys Python gesture/Wi-Fi scripts, systemd unit files & drop-ins, boot splash, and installs ScreenFlex Player .deb |
 
 ---
 
-## 📂 Repository Structure
+## Repository Structure
 
 ```text
 .
@@ -68,7 +68,7 @@ graph TD
 
 ---
 
-## 📋 Prerequisites
+## Prerequisites
 
 ### Target Device
 - **Hardware:** Raspberry Pi 5 (ARM64)
@@ -82,7 +82,7 @@ graph TD
 
 ---
 
-## 🚀 Setup & Provisioning
+## Setup & Provisioning
 
 ### 1. Configure Inventory
 
@@ -127,7 +127,7 @@ ansible-playbook -i "<kiosk-ip>," -u root playbooks/site.yml
 
 ---
 
-## ⚡ Fast Script-Only Push
+## Fast Script-Only Push
 
 To deploy Python script updates without re-running system and OS provisioning roles:
 
@@ -135,16 +135,16 @@ To deploy Python script updates without re-running system and OS provisioning ro
 ansible-playbook -i inventory.ini playbooks/site.yml --tags "python"
 ```
 
-> ℹ️ **Note:** Changing any Python script automatically triggers Ansible handlers to restart `gesture-engine.service`.
+> **Note:** Changing any Python script automatically triggers Ansible handlers to restart `gesture-engine.service`.
 
 ---
 
-## 🎮 Operations & Maintenance
+## Operations & Maintenance
 
-### 🔑 Emergency Wi-Fi Recovery Shortcut
+### Emergency Wi-Fi Recovery Shortcut
 While the kiosk is running, press **`Ctrl` + `Win` + `W`** to instantly launch the interactive Wi-Fi setup overlay. *(If accessing via VNC/Remote desktop, ensure "Send System Keys" is enabled.)*
 
-### 🔍 Systemd Service Monitoring
+### Systemd Service Monitoring
 
 ```bash
 # Check status of kiosk display player
@@ -157,7 +157,7 @@ systemctl status gesture-engine.service
 systemctl status dev-video0.device
 ```
 
-### 📊 Real-Time Logs
+### Real-Time Logs
 
 ```bash
 # Stream gesture engine logs
@@ -169,7 +169,7 @@ journalctl -u screenflex-kiosk.service --since "1 hour ago" | grep wifi_provisio
 
 ---
 
-## 🔧 Modifying the System
+## Modifying the System
 
 Edit source files locally and re-run the playbook. Ansible applies updates incrementally and handles service reloads automatically:
 
@@ -181,11 +181,12 @@ Edit source files locally and re-run the playbook. Ansible applies updates incre
 
 ---
 
-## 💡 Architecture Quirks & System Notes
+## Architecture Quirks & System Notes
 
-- ⚡ **`uv` Package Manager:** Fast Python package management creates isolated venv at `/home/.venv`.
-- 🔌 **Dynamic Udev Device Binding:** `gesture-engine.service` is disabled at boot and automatically bound to `dev-video0.device`. Unplugging the USB camera safely stops the engine.
-- 🖥️ **SwiftShader CPU Fallback:** Chromium operates with `--use-gl=swiftshader --disable-gpu` to guarantee stable video playback and eliminate GPU memory contention with PyQt5 overlay.
-- ⚙️ **Modular Systemd Drop-Ins:** Custom drop-in overrides are deployed under `/etc/systemd/system/<service>.d/`.
-- 👤 **Least-Privilege Execution:** Kiosk UI and gesture overlays run strictly as the unprivileged `kiosk` user under X11 (`DISPLAY=:0`).
+- **`uv` Package Manager:** Fast Python package management creates isolated venv at `/home/.venv`.
+- **Dynamic Udev Device Binding:** `gesture-engine.service` is disabled at boot and automatically bound to `dev-video0.device`. Unplugging the USB camera safely stops the engine.
+- **SwiftShader CPU Fallback:** Chromium operates with `--use-gl=swiftshader --disable-gpu` to guarantee stable video playback and eliminate GPU memory contention with PyQt5 overlay.
+- **Modular Systemd Drop-Ins:** Custom drop-in overrides are deployed under `/etc/systemd/system/<service>.d/`.
+- **Least-Privilege Execution:** Kiosk UI and gesture overlays run strictly as the unprivileged `kiosk` user under X11 (`DISPLAY=:0`).
+
 
