@@ -1,4 +1,4 @@
-# DietPi Kiosk & Gesture Control Signage Provisioning
+# 🖥️ DietPi Kiosk & Gesture Control Signage Provisioning
 
 [![Ansible](https://img.shields.io/badge/Ansible-EE0000?style=for-the-badge&logo=ansible&logoColor=white)](#)
 [![Raspberry Pi 5](https://img.shields.io/badge/Raspberry%20Pi%205-C51A4A?style=for-the-badge&logo=Raspberry-Pi&logoColor=white)](#)
@@ -10,7 +10,7 @@
 
 ---
 
-## Key Features
+## ✨ Key Features
 
 - **MediaPipe Gesture Engine** — Real-time hand tracking and spatial gesture overlay for interactive kiosk displays.
 - **Dynamic Hot-Pluggable Hardware** — `udev` rule integration (`BindsTo=dev-video0.device`) automatically manages `gesture-engine.service` on camera plug/unplug.
@@ -22,7 +22,7 @@
 
 ---
 
-## Architecture & Boot Order
+## 🏗️ Architecture & Boot Order
 
 ```mermaid
 graph TD
@@ -49,7 +49,7 @@ graph TD
 
 ---
 
-## Repository Structure
+## 📂 Repository Structure
 
 ```text
 .
@@ -68,7 +68,7 @@ graph TD
 
 ---
 
-## Prerequisites
+## 📋 Prerequisites
 
 ### Target Device
 - **Hardware:** Raspberry Pi 5 (ARM64)
@@ -82,7 +82,7 @@ graph TD
 
 ---
 
-## Setup & Provisioning
+## 🚀 Setup & Provisioning
 
 ### 1. Configure Inventory
 
@@ -127,7 +127,7 @@ ansible-playbook -i "<kiosk-ip>," -u root playbooks/site.yml
 
 ---
 
-## Fast Script-Only Push
+## ⚡ Fast Script-Only Push
 
 To deploy Python script updates without re-running system and OS provisioning roles:
 
@@ -135,11 +135,11 @@ To deploy Python script updates without re-running system and OS provisioning ro
 ansible-playbook -i inventory.ini playbooks/site.yml --tags "python"
 ```
 
-> **Note:** Changing any Python script automatically triggers Ansible handlers to restart `gesture-engine.service`.
+> 💡 **Note:** Changing any Python script automatically triggers Ansible handlers to restart `gesture-engine.service`.
 
 ---
 
-## Operations & Maintenance
+## 🎮 Operations & Maintenance
 
 ### Emergency Wi-Fi Recovery Shortcut
 While the kiosk is running, press **`Ctrl` + `Win` + `W`** to instantly launch the interactive Wi-Fi setup overlay. *(If accessing via VNC/Remote desktop, ensure "Send System Keys" is enabled.)*
@@ -169,7 +169,7 @@ journalctl -u screenflex-kiosk.service --since "1 hour ago" | grep wifi_provisio
 
 ---
 
-## Modifying the System
+## 🔧 Modifying the System
 
 Edit source files locally and re-run the playbook. Ansible applies updates incrementally and handles service reloads automatically:
 
@@ -181,7 +181,7 @@ Edit source files locally and re-run the playbook. Ansible applies updates incre
 
 ---
 
-## Architecture Quirks & System Notes
+## 💡 Architecture Quirks & System Notes
 
 - **`uv` Package Manager:** Fast Python package management creates isolated venv at `/home/.venv`.
 - **Dynamic Udev Device Binding:** `gesture-engine.service` is disabled at boot and automatically bound to `dev-video0.device`. Unplugging the USB camera safely stops the engine.
