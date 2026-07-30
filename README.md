@@ -49,6 +49,63 @@ graph TD
 
 ---
 
+## 🧩 Core OS Components & File Placements
+
+| Component / File | Repository Source Path | Target Raspberry Pi System Path | Systemd Service / Trigger |
+|---|---|---|---|
+| 🖐️ **Gesture Engine** (`gesture_engine.py`) | `roles/services/files/gesture_engine.py` | `/home/gesture_engine.py` | `gesture-engine.service` *(udev trigger on `/dev/video0`)* |
+| 🎯 **MediaPipe Model** (`hand_landmarker.task`) | `roles/services/files/hand_landmarker.task` | `/home/hand_landmarker.task` | Used by `gesture_engine.py` |
+| 🎨 **Gesture Overlay** (`overlay.py`) | `roles/services/files/overlay.py` | `/home/overlay.py` | `gesture-overlay.service` |
+| 🖥️ **ScreenFlex Player (.deb)** | `roles/services/files/screenflex-player_1.0.5_arm64.deb` | `/home/dietpi/` $\rightarrow$ `/opt/Screenflex Player/` | Installed via `apt` |
+| 🚀 **Kiosk Launcher** (`screenflex-kiosk`) | `roles/services/files/screenflex-kiosk` | `/usr/local/bin/screenflex-kiosk` | `screenflex-kiosk.service` |
+| 📶 **Wi-Fi Scripts** (`wifi_*.py`) | `roles/services/files/wifi_*.py` | `/opt/wifi-provision/` | Launched via `launch-wifi-provision.sh` |
+| 🔑 **Wi-Fi Launcher** (`launch-wifi-provision.sh`) | `roles/services/files/launch-wifi-provision.sh` | `/usr/local/bin/launch-wifi-provision.sh` | Triggered by boot check or `Ctrl+Win+W` |
+| 🪟 **Openbox Config** (`rc.xml`) | `roles/kiosk/files/rc.xml` | `/home/kiosk/.config/openbox/rc.xml` | Openbox Window Manager (`rc.xml` handler) |
+| 🌫️ **Picom Config** (`picom.conf`) | `roles/kiosk/files/picom.conf` | `/home/kiosk/.config/picom.conf` | `picom` compositor |
+| 🔌 **Udev Rule** (`99-gesture-camera.rules`) | `roles/network/files/99-gesture-camera.rules` | `/etc/udev/rules.d/99-gesture-camera.rules` | Triggers `gesture-engine.service` |
+
+---
+
+### Detailed File Breakdown & Architecture
+
+#### 🖐️ Gesture Engine (`gesture_engine.py`)
+- **Repository Source:** `roles/services/files/gesture_engine.py`
+- **Target System Path:** `/home/gesture_engine.py`
+- **Systemd Unit Location:** `/etc/systemd/system/gesture-engine.service` *(dynamically triggered via udev rule `/etc/udev/rules.d/99-gesture-camera.rules` when `/dev/video0` is plugged in)*
+- **Description:** Headless background daemon responsible for real-time computer vision and gesture recognition:
+  - Captures webcam frames from `/dev/video0` using OpenCV.
+  - Tracks 21 3D hand landmarks via Google MediaPipe Tasks API (`/home/hand_landmarker.task`).
+  - Applies Exponential Moving Average (EMA) temporal smoothing to eliminate cursor jitter.
+  - Evaluates spatial gesture states (`CLICK`/`PINCH`, `SWIPE_LEFT`, `SWIPE_RIGHT`, `HOLD`, `DRAG`) and emits OS-level mouse inputs via `xdotool`.
+  - Broadcasts real-time JSON frames (cursor position + all 21 hand landmarks) over a WebSocket server at `ws://localhost:8765`.
+
+#### 🎨 Visual Gesture Overlay (`overlay.py`)
+- **Repository Source:** `roles/services/files/overlay.py`
+- **Target System Path:** `/home/overlay.py`
+- **Systemd Unit Location:** `/etc/systemd/system/gesture-overlay.service` *(runs under `kiosk` user on `DISPLAY=:0`)*
+- **Description:** Fullscreen, transparent PyQt5 overlay rendered directly above the kiosk signage application:
+  - Connects to `gesture_engine.py` over WebSocket (`ws://localhost:8765`) with automatic reconnection logic.
+  - Renders a color-coded 21-point hand skeleton, camera-mirrored cursor, click pulse animations, and live status feedback.
+  - Utilizes `picom` compositor (`--backend xrender`) under X11 to maintain window transparency over the signage player.
+
+#### 🖥️ ScreenFlex Signage Player (`screenflex-player` & `screenflex-kiosk`)
+- **Repository Source:** `roles/services/files/screenflex-player_1.0.5_arm64.deb` & `roles/services/files/screenflex-kiosk`
+- **Target System Path:** `/home/dietpi/screenflex-player_1.0.5_arm64.deb` $\rightarrow$ installed to `/opt/Screenflex Player/`, binary wrapper at `/usr/local/bin/screenflex-kiosk`, symlink at `/home/dietpi/screenflex-player`
+- **Systemd Unit Location:** `/etc/systemd/system/screenflex-kiosk.service`
+- **Description:** Primary digital signage content engine running inside an unprivileged X11 session:
+  - Launches ScreenFlex Player in fullscreen kiosk mode on Openbox window manager (`DISPLAY=:0`).
+  - Configured with `--use-gl=swiftshader --disable-gpu` (CPU SwiftShader rendering) to avoid GPU memory contention with MediaPipe and PyQt5.
+  - Suppresses display blanking (`xset -dpms s off`) and enforces black background initialization (`--background-color=#000000`) to eliminate startup screen flashes.
+
+#### 📶 Wi-Fi Provisioning Overlay (`wifi_*.py`)
+- **Repository Source:** `roles/services/files/wifi_*.py` & `roles/services/files/launch-wifi-provision.sh`
+- **Target System Path:** `/opt/wifi-provision/wifi_*.py` & `/usr/local/bin/launch-wifi-provision.sh`
+- **Description:** Interactive PyQt5 network setup tool (`wifi_provision.py`, `wifi_overlay.py`, `wifi_connector.py`, `wifi_scanner.py`):
+  - Launches automatically on boot if Ethernet is disconnected, or on demand via `Ctrl + Win + W` shortcut.
+  - Integrates with NetworkManager (`nmcli`) to scan, authenticate, and connect to Wi-Fi access points without closing the kiosk environment.
+
+---
+
 ## 📂 Repository Structure
 
 ```text
