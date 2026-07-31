@@ -10,17 +10,36 @@
 
 ---
 
-## ✨ Key Features
+## ⚡ Quick Start: 3-Step Setup for Fresh DietPi Images
 
-- **MediaPipe Gesture Engine** — Real-time hand tracking and spatial gesture overlay for interactive kiosk displays.
-- **Dynamic Hot-Pluggable Hardware** — `udev` rule integration (`BindsTo=dev-video0.device`) automatically manages `gesture-engine.service` on camera plug/unplug.
-- **Interactive Wi-Fi Provisioning Overlay** — Fallback UI and interactive setup triggered at boot or dynamically via emergency hotkey (`Ctrl + Win + W`).
-- **Optimized Display Stack** — Unprivileged X11 (`DISPLAY=:0`) running Openbox window manager, `picom` compositor, and portrait mode screen rotation.
-- **Accelerated CPU Rendering** — Chromium kiosk running ScreenFlex Player via SwiftShader CPU rendering (`--use-gl=swiftshader --disable-gpu`).
-- **Modern Python Tooling** — Managed via `uv` with reproducible Python 3.11 virtual environments locked at `/home/.venv`.
-- **Incremental Push & Fast Tagging** — Ansible tag support (`--tags "python"`) for rapid sub-minute deployment of script updates without re-provisioning OS stack.
+If you flash a fresh [DietPi OS](https://dietpi.com/) image onto a new Raspberry Pi, follow these 3 quick steps to fully provision the kiosk:
+
+### **Step 1: Update Target IP**
+Open `inventory.ini` and `group_vars/all.yml` and set your Raspberry Pi's IP address:
+
+- **`inventory.ini`:** `ansible_host=<YOUR_PI_IP>`
+- **`group_vars/all.yml`:** `target_ip: <YOUR_PI_IP>`
+
+### **Step 2: Run the Ansible Playbook**
+Run the automated playbook from your control machine (WSL / Linux / macOS):
+
+```bash
+ansible-playbook -i inventory.ini playbooks/site.yml
+```
+
+### **Step 3: What Ansible Handles Automatically**
+On a fresh DietPi installation, Ansible automatically completes 100% of the OS configuration:
+1. **DRM Graphics Drivers:** Enables `dtoverlay=vc4-kms-v3d` and `hdmi_force_hotplug=1` in `/boot/firmware/config.txt`.
+2. **KMS Card Binding:** Binds Xorg directly to the `vc4-drm` display controller (`kmsdev /dev/dri/card1`) on isolated `vt7`.
+3. **100% Silent Boot & Reboot:** Configures `/boot/firmware/cmdline.txt` (`console=tty3 quiet loglevel=3 vt.global_cursor_default=0 splash fastboot`) and masks `getty@tty1` so TTY text never appears on boot or reboot.
+4. **Python & MediaPipe Stack:** Installs system dependencies (`python3-pyqt5`, `python3-pyqt5.sip`, `python3-tk`), builds `/home/.venv`, and installs `mediapipe`, `pynput`, `qasync`, and `websockets`.
+5. **App & Emergency Recovery:** Installs ScreenFlex Player `.deb` package and configures passwordless sudoers rules (`99-kiosk-wifi`) for the **`Ctrl` + `Win` + `W`** Wi-Fi recovery shortcut.
+6. **CPU Optimization:** Configures `cv2.setNumThreads(1)` so MediaPipe hand tracking runs with minimal CPU overhead.
+
+Once the playbook finishes, reboot the Pi (`reboot`), and it will boot straight into the ScreenFlex signage kiosk with gesture control enabled.
 
 ---
+
 
 ## 🏗️ Architecture & Boot Order
 
