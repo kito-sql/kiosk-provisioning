@@ -53,10 +53,10 @@ Open `dietpi.txt` on the boot drive in a text editor (VS Code, Notepad++, or nan
 # ---------------------------------------------------------------------
 AUTO_SETUP_ACCEPT_LICENSE=1
 
-# Enable Wi-Fi adapter at first boot
+# Enable Wi-Fi adapter at first boot (1 = Enabled/Wi-Fi active, 0 = Disabled/Ethernet only)
 AUTO_SETUP_NET_WIFI_ENABLED=1
 
-# Network adapter configuration (1 = DHCP)
+# Network IP configuration method (0 = DHCP automatic IP assignment, 1 = Static IP address)
 AUTO_SETUP_NET_USE_STATIC=0
 
 # Pre-install OpenSSH Server (-2 = OpenSSH, -1 = Dropbear)
