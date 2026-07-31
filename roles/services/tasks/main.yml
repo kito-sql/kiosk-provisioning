@@ -122,12 +122,15 @@
 
 - name: Copy Screenflex Player deb package to /home/dietpi/
   copy:
-    src: screenflex-player_1.0.5_arm64.deb
-    dest: /home/dietpi/screenflex-player_1.0.5_arm64.deb
+    src: "{{ item }}"
+    dest: "/home/dietpi/{{ item | basename }}"
     owner: root
     group: root
     mode: '0644'
+  with_fileglob:
+    - "screenflex-player_*_arm64.deb"
   tags: ["player", "services"]
+
 
 - name: Check if Screenflex Player deb package is present
   find:
