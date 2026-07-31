@@ -211,12 +211,17 @@ If your kiosk is **already installed and operating**, you **do not need to refla
 
 Ansible is fully **incremental and idempotent**. You can selectively deploy updates to specific subsystems in seconds using tag flags:
 
+### 📌 File Naming Rules for Updates:
+- **ScreenFlex Player App (`.deb`):** Does **NOT** require the exact same filename. The Ansible playbook uses dynamic wildcard matching (`screenflex-player_*_arm64.deb`). Drop any new version (e.g. `screenflex-player_1.0.6_arm64.deb` or `screenflex-player_2.0.0_arm64.deb`) in `roles/services/files/` and delete the old `.deb` file.
+- **Python Scripts & System Configs:** **MUST** keep their exact filenames (`gesture_engine.py`, `overlay.py`, `rc.xml`) because systemd service units and Openbox bind directly to these fixed paths. Replace the file *content* while preserving the filename.
+
 ### 1. Selective Update Commands
 
 * **ScreenFlex Player App Only (.deb package update):**
   ```bash
   ansible-playbook -i inventory.ini playbooks/site.yml --tags "player"
   ```
+
 
 * **Python Scripts Only (`gesture_engine.py`, `overlay.py`, `wifi_*.py`):**
   ```bash

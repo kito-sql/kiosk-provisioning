@@ -137,7 +137,11 @@ ansible-playbook -v -i inventory.ini playbooks/site.yml
 
 If your kiosk is **already installed and operating**, you **do not need to reflash or rebuild the OS image** to apply code fixes, update the ScreenFlex app, or push system updates. 
 
-Ansible is fully **incremental and idempotent**. You can selectively deploy updates in seconds using tags:
+Ansible is fully **incremental and idempotent**. You can selectively deploy updates in seconds using tags.
+
+### 📌 File Naming Rules for Updates:
+- **ScreenFlex Player App (`.deb`):** Does **NOT** require the exact same filename. The Ansible playbook uses dynamic matching (`screenflex-player_*_arm64.deb`). You can place any new version (e.g. `screenflex-player_1.0.6_arm64.deb` or `screenflex-player_2.0.0_arm64.deb`) in `roles/services/files/` and delete the old `.deb` file.
+- **Python Scripts & System Configs:** **MUST** keep their exact filenames (`gesture_engine.py`, `overlay.py`, `rc.xml`) because systemd service units and Openbox bind directly to these fixed paths. Replace the file *content* while preserving the filename.
 
 ### Common Selective Update Commands
 
@@ -146,6 +150,7 @@ To deploy an updated version of the ScreenFlex Player `.deb` package:
 ```bash
 ansible-playbook -i inventory.ini playbooks/site.yml --tags "player"
 ```
+
 
 #### B. Rapid Python Script Update (Sub-10 Seconds)
 If you edited `gesture_engine.py`, `overlay.py`, or Wi-Fi scripts:
