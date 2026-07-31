@@ -9,9 +9,15 @@
   command: "uv python install {{ python_version }}"
 
 - name: Create virtualenv under {{ venv_path }}
-  command: "uv venv --python {{ python_version }} {{ venv_path }}"
-  args:
-    creates: "{{ venv_path }}/bin/python"
+  command: "uv venv --allow-existing --system-site-packages --python {{ python_version }} {{ venv_path }}"
+
+- name: Enable system site packages in pyvenv.cfg
+  lineinfile:
+    path: "{{ venv_path }}/pyvenv.cfg"
+    regexp: '^include-system-site-packages ='
+    line: 'include-system-site-packages = true'
+
+
 
 - name: Deploy requirements.txt
   copy:

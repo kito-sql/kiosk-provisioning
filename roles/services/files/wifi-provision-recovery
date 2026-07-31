@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Recovery entrypoint for Wi-Fi provisioning called via sudo
+set -euo pipefail
+
+export DISPLAY="${DISPLAY:-:0}"
+export XAUTHORITY="${XAUTHORITY:-/home/kiosk/.Xauthority}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/screenflex-runtime}"
+
+exec /usr/bin/python3 /opt/wifi-provision/wifi_provision.py --skip-poll

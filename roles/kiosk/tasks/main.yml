@@ -55,3 +55,55 @@
     owner: "{{ kiosk_user }}"
     group: "{{ kiosk_user }}"
     mode: '0666'
+
+- name: Check for boot config file location
+  stat:
+    path: /boot/firmware/config.txt
+  register: boot_firmware_config
+
+- name: Set boot config path
+  set_fact:
+    rpi_boot_config: "{{ '/boot/firmware/config.txt' if boot_firmware_config.stat.exists else '/boot/config.txt' }}"
+
+- name: Ensure dtoverlay=vc4-kms-v3d is enabled in boot config.txt
+  lineinfile:
+    path: "{{ rpi_boot_config }}"
+    regexp: '^#?dtoverlay=vc4-kms-v3d'
+    line: 'dtoverlay=vc4-kms-v3d,noaudio'
+    state: present
+
+- name: Ensure hdmi_force_hotplug=1 is enabled in boot config.txt
+  lineinfile:
+    path: "{{ rpi_boot_config }}"
+    regexp: '^#?hdmi_force_hotplug='
+    line: 'hdmi_force_hotplug=1'
+    state: present
+
+- name: Check for boot cmdline file location
+  stat:
+    path: /boot/firmware/cmdline.txt
+  register: boot_firmware_cmdline
+
+- name: Set boot cmdline path
+  set_fact:
+    rpi_boot_cmdline: "{{ '/boot/firmware/cmdline.txt' if boot_firmware_cmdline.stat.exists else '/boot/cmdline.txt' }}"
+
+- name: Configure cmdline.txt for completely silent boot and reboot (no TTY output)
+  replace:
+    path: "{{ rpi_boot_cmdline }}"
+    regexp: 'console=tty1'
+    replace: 'console=tty3 quiet loglevel=3 vt.global_cursor_default=0 splash fastboot'
+
+- name: Mask getty services so terminal prompt never interrupts kiosk display
+  systemd:
+    name: "{{ item }}"
+    masked: true
+    state: stopped
+  loop:
+    - getty@tty1.service
+    - getty-static.service
+  ignore_errors: true
+
+
+
+

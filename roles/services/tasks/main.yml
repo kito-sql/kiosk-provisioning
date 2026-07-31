@@ -55,6 +55,16 @@
   loop:
     - screenflex-boot-session
     - screenflex-x-splash
+    - wifi-provision-recovery
+
+- name: Deploy sudoers drop-in for Wi-Fi recovery shortcut
+  copy:
+    src: 99-kiosk-wifi
+    dest: /etc/sudoers.d/99-kiosk-wifi
+    owner: root
+    group: root
+    mode: '0440'
+
 
 - name: Create /opt/wifi-provision directory
   file:
@@ -63,6 +73,23 @@
     owner: root
     group: root
     mode: '0755'
+
+- name: Ensure /var/lib/screenflex directory exists
+  file:
+    path: /var/lib/screenflex
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Create wifi-provisioned completion marker
+  file:
+    path: /var/lib/screenflex/wifi-provisioned
+    state: touch
+    owner: root
+    group: root
+    mode: '0600'
+
 
 - name: Deploy Wi-Fi provisioning Python scripts
   copy:
@@ -76,12 +103,6 @@
     - wifi_connector.py
     - wifi_overlay.py
     - wifi_scanner.py
-
-- name: Create screenflex-player symlink in /home/dietpi/
-  file:
-    src: "/opt/Screenflex Player/screenflex-player"
-    dest: "/home/dietpi/screenflex-player"
-    state: link
 
 - name: Ensure /home/dietpi directory exists
   file:
@@ -118,6 +139,14 @@
     deb: "{{ item.path }}"
   loop: "{{ deb_files.files }}"
   when: deb_files.matched > 0
+
+- name: Create screenflex-player symlink in /home/dietpi/
+  file:
+    src: "/opt/Screenflex Player/screenflex-player"
+    dest: "/home/dietpi/screenflex-player"
+    state: link
+    force: true
+
 
 - name: Deploy systemd service unit files
   copy:

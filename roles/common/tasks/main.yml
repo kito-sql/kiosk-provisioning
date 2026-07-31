@@ -1,8 +1,23 @@
 ---
 - name: Ensure swap space is active (2GB)
-  command: /boot/dietpi/dietpi-swapfile 2048
+  shell: |
+    if command -v dietpi-swapfile >/dev/null 2>&1; then
+      dietpi-swapfile 2048
+    elif [ -f /boot/dietpi/func/dietpi-swapfile ]; then
+      /boot/dietpi/func/dietpi-swapfile 2048
+    elif [ -f /boot/dietpi/dietpi-swapfile ]; then
+      /boot/dietpi/dietpi-swapfile 2048
+    else
+      if [ ! -f /var/swap ]; then
+        fallocate -l 2G /var/swap || dd if=/dev/zero of=/var/swap bs=1M count=2048
+        chmod 600 /var/swap
+        mkswap /var/swap
+        swapon /var/swap
+      fi
+    fi
   args:
     creates: /var/swap
+
 
 - name: Install system packages (APT)
   apt:
@@ -11,6 +26,8 @@
       - python3-flask
       - python3-qrcode
       - python3-pil
+      - python3-pil.imagetk
+
       - chromium-browser
       - picom
       - xdotool
@@ -32,8 +49,12 @@
       - openbox
       - dbus-x11
       - x11-xserver-utils
+      - python3-tk
+
     state: present
     update_cache: true
+    lock_timeout: 600
+
 
 - name: Ensure NetworkManager is running and enabled
   systemd:

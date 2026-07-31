@@ -39,40 +39,46 @@ Usage:
 """
 
 from __future__ import annotations
-
-import asyncio
-
-import json
-
-import logging
-
-import math
-
-import os
-
-import platform
-
-import subprocess
-
-import threading
-
-import time
-
 import sys
-
-import urllib.request
-
+import os
+import asyncio
+import json
+import logging
+import math
+import platform
+import subprocess
+import threading
+import time
 import queue
-
 from collections import deque
+from typing import List, Optional, Tuple, Any
 
-from typing import List, Optional, Any
+
+
+if sys.platform != "win32":
+
+    if "XDG_RUNTIME_DIR" not in os.environ:
+        uid = os.getuid()
+        os.environ["XDG_RUNTIME_DIR"] = f"/run/user/{uid}"
+    os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
+    os.environ.setdefault("DISPLAY", ":0")
+    os.environ.setdefault("QT_XCB_NATIVE_PAINTING", "1")
+    os.environ.setdefault("LIBGL_ALWAYS_SOFTWARE", "0")
+    os.environ.setdefault("QT_LOGGING_RULES", "qt.qpa.*=false")
+
+try:
+    from PyQt5.QtWidgets import QApplication
+    import qasync
+    _APP = QApplication.instance() or QApplication(sys.argv)
+    _APP.setApplicationName("GestureEngine")
+except Exception as _e:
+    _APP = None
 
 import cv2
-
-cv2.setNumThreads(2)
-
+cv2.setNumThreads(1)
 import numpy as np
+
+
 
 # ===========================================================================
 
@@ -118,35 +124,22 @@ log = logging.getLogger("gesture_engine")
 
 log.info("MediaPipe: %s", _api_label)
 
-# ===========================================================================
+_PYNPUT_AVAILABLE = False
+_Button = None
+_MouseController = None
 
-# ── pynput — OS mouse control (optional) ─────────────────────────────────
+def _init_pynput():
+    global _PYNPUT_AVAILABLE, _Button, _MouseController
+    try:
+        from pynput.mouse import Button, Controller
+        _Button = Button
+        _MouseController = Controller
+        _PYNPUT_AVAILABLE = True
+        log.info("pynput available — OS mouse control enabled.")
+    except Exception as e:
+        _PYNPUT_AVAILABLE = False
+        log.warning(f"pynput disabled: {e}")
 
-# ===========================================================================
-
-try:
-
-    from pynput.mouse import Button as _Button, Controller as _MouseController
-
-    _PYNPUT_AVAILABLE = True
-
-    log.info("pynput available — OS mouse control enabled.")
-
-except ImportError:
-
-    _PYNPUT_AVAILABLE = False
-
-    _Button          = None   # type: ignore[assignment]
-
-    _MouseController = None   # type: ignore[assignment]
-
-    log.warning(
-
-        "pynput not installed — OS cursor/click injection disabled.\n"
-
-        "  Install with:  pip install pynput"
-
-    )
 
 # ===========================================================================
 
@@ -752,7 +745,8 @@ class DisplayManager:
 
         return True
 
-display_manager = DisplayManager()
+display_manager: Any = None
+
 
 # ── Tracking Filter ───────────────────────────────────────────────────────
 
@@ -2526,66 +2520,53 @@ async def run_server(
 # ===========================================================================
 
 def main() -> None:
+    try:
+        from PyQt5.QtWidgets import QApplication
+        import qasync
+    except ImportError as e:
+        log.critical(f"Missing UI dependency: {e}. Please install PyQt5 and qasync.")
+        sys.exit(1)
+
+    if sys.platform != "win32":
+        os.environ.setdefault("QT_XCB_NATIVE_PAINTING", "1")
+        os.environ.setdefault("LIBGL_ALWAYS_SOFTWARE", "0")
+        os.environ.setdefault("QT_LOGGING_RULES", "qt.qpa.*=false")
+
+    app = _APP or QApplication.instance() or QApplication(sys.argv)
+    app.setApplicationName("GestureEngine")
+
+
+    global display_manager
+    display_manager = DisplayManager()
+
+
+    _init_pynput()
+
+    from overlay import OverlayWindow
+
+
 
     log.info("Starting engine. Camera and display will initialize shortly.")
 
     # Validate camera BEFORE spinning up threads
-
     if not validate_camera_access():
-
         raise SystemExit("Camera initialization failed")
 
     shared_state = GestureState()
-
     stop_event   = threading.Event()
 
     # ── Camera thread ──────────────────────────────────────────────────
-
     cam_thread = threading.Thread(
-
         target=camera_loop,
-
         args=(shared_state, stop_event),
-
         name="CameraThread",
-
         daemon=True,
-
     )
 
     cam_thread.start()
 
-    # ── GUI & Asyncio integration ──────────────────────────────────────
 
-    try:
 
-        from PyQt5.QtWidgets import QApplication
-
-        import qasync
-
-        from overlay import OverlayWindow
-
-    except ImportError as e:
-
-        log.critical(f"Missing UI dependency: {e}. Please install PyQt5 and qasync.")
-
-        stop_event.set()
-
-        cam_thread.join()
-
-        sys.exit(1)
-
-    if sys.platform != "win32":
-
-        os.environ.setdefault("QT_XCB_NATIVE_PAINTING", "1")
-
-        os.environ.setdefault("LIBGL_ALWAYS_SOFTWARE", "0")
-
-        os.environ.setdefault("QT_LOGGING_RULES", "qt.qpa.*=false")
-
-    app = QApplication(sys.argv)
-
-    app.setApplicationName("GestureEngine")
 
     # Set qasync as the asyncio event loop
 

@@ -1,0 +1,1 @@
+kiosk ALL=(ALL) NOPASSWD: /usr/local/sbin/wifi-provision-recovery

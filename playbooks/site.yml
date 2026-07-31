@@ -3,9 +3,10 @@
   hosts: kiosks
   become: true
   roles:
-    - { role: common, tags: ['common', 'system'] }
-    - { role: network, tags: ['network', 'system'] }
-    - { role: kiosk, tags: ['kiosk'] }
-    - { role: python_env, tags: ['python_env'] }
-    - { role: services, tags: ['services', 'python'] }
+    - { role: ../roles/common, tags: ['common', 'system'] }
+    - { role: ../roles/network, tags: ['network', 'system'] }
+    - { role: ../roles/kiosk, tags: ['kiosk'] }
+    - { role: ../roles/python_env, tags: ['python_env'] }
+    - { role: ../roles/services, tags: ['services', 'python'] }
+
 

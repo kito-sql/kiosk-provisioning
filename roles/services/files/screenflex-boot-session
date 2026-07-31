@@ -33,8 +33,9 @@ xsetroot -solid '#000000' 2>/dev/null || true
 
 # Render the splash in X rather than /dev/fb0, so it follows the OS portrait
 # transform (Rotate right) exactly.
-/usr/local/sbin/screenflex-x-splash
+/usr/local/sbin/screenflex-x-splash || true
 xsetroot -solid '#000000' 2>/dev/null || true
+
 
 # Wi-Fi failure is intentionally fail-open: report it, then always hand off
 # to the kiosk so the in-session recovery shortcut remains available.
