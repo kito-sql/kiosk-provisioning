@@ -149,9 +149,10 @@ graph TD
 
 ### Target Device
 - **Hardware:** Raspberry Pi 4 / 5 (ARM64)
-- **OS:** Fresh [DietPi OS](docs/DIETPI_SETUP_GUIDE.md) installation
+- **OS:** Fresh [DietPi OS](docs/DIETPI_SETUP_GUIDE.md) installation (Unified `DietPi_RPi234-ARMv8-Trixie.img.xz` supports both Pi 4 & 5)
 - **Connectivity:** Network reachable with SSH enabled
 - **Credentials:** Root access (`root` / default `dietpi` or custom `screenflex`)
+
 
 ### Control Machine
 - **OS:** Linux, macOS, or Windows (WSL)

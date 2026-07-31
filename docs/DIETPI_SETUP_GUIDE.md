@@ -18,10 +18,11 @@ This guide walks you step-by-step through downloading, flashing, and headlessly 
 ## 1. Download DietPi OS Image
 
 1. Visit the official DietPi download page: [dietpi.com/downloads](https://dietpi.com/)
-2. Select your Raspberry Pi hardware variant:
-   - **Raspberry Pi 4 / 4B / Compute Module 4:** Download `DietPi_RPi-ARMv8-Bookworm.img.xz` or `Trixie`.
-   - **Raspberry Pi 5 / Compute Module 5:** Download `DietPi_RPi5-ARMv8-Bookworm.img.xz` or `Trixie`.
-3. Extract the image file (`.img`) using 7-Zip or your OS archive manager.
+2. Download the unified 64-bit ARMv8 image:
+   - **Unified Pi 4 & Pi 5 Image:** `DietPi_RPi234-ARMv8-Trixie.img.xz` (or Bookworm).
+   - *(Note: A single DietPi ARMv8 64-bit image supports Raspberry Pi 4, Pi 5, CM4, and CM5).*
+3. Extract the compressed image file (`.img`) using 7-Zip or your OS archive manager.
+
 
 ---
 
