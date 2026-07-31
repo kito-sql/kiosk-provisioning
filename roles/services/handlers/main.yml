@@ -3,3 +3,5 @@
   systemd:
     name: gesture-engine.service
     state: restarted
+  ignore_errors: true
+
