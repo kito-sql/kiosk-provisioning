@@ -1,5 +1,7 @@
 ---
+# Global configuration variables applied across all target kiosk hosts in the fleet.
+# (Note: Individual host IP addresses are defined in inventory.ini via 'ansible_host')
+
 kiosk_user: kiosk
 python_version: 3.11
 venv_path: /home/.venv
-target_ip: 172.16.137.117

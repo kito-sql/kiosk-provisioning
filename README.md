@@ -70,11 +70,11 @@ graph TD
 
 | Component / File | Repository Source Path | Target Raspberry Pi System Path | Systemd Service / Trigger |
 |---|---|---|---|
-| 🖐️ **Gesture Engine** (`gesture_engine.py`) | `roles/services/files/gesture_engine.py` | `/home/gesture_engine.py` | `gesture-engine.service` *(udev trigger on `/dev/video0`)* |
-| 🎯 **MediaPipe Model** (`hand_landmarker.task`) | `roles/services/files/hand_landmarker.task` | `/home/hand_landmarker.task` | Used by `gesture_engine.py` |
-| 🎨 **Gesture Overlay** (`overlay.py`) | `roles/services/files/overlay.py` | `/home/overlay.py` | `gesture-overlay.service` |
-| 🖥️ **ScreenFlex Player (.deb)** | `roles/services/files/screenflex-player_*_arm64.deb` | `/home/dietpi/` $\rightarrow$ `/opt/Screenflex Player/` | Installed via `apt` |
+| 🖥️ **ScreenFlex Player App** | `roles/services/files/screenflex-player_*` | `/home/dietpi/` $\rightarrow$ `/opt/Screenflex Player/` | Installed cleanly via `apt` / `.bin` |
 | 🚀 **Kiosk Launcher** (`screenflex-kiosk`) | `roles/services/files/screenflex-kiosk` | `/usr/local/bin/screenflex-kiosk` | `screenflex-kiosk.service` |
+| 🖐️ **Gesture Engine** (`gesture_engine.py`) | `roles/services/files/gesture_engine.py` | `/home/gesture_engine.py` | `gesture-engine.service` *(udev trigger on `/dev/video0`)* |
+| 🎨 **Gesture Overlay** (`overlay.py`) | `roles/services/files/overlay.py` | `/home/overlay.py` | `gesture-overlay.service` |
+| 🎯 **MediaPipe Model** (`hand_landmarker.task`) | `roles/services/files/hand_landmarker.task` | `/home/hand_landmarker.task` | Used by `gesture_engine.py` |
 | 📶 **Wi-Fi Scripts** (`wifi_*.py`) | `roles/services/files/wifi_*.py` | `/opt/wifi-provision/` | Launched via `launch-wifi-provision.sh` |
 | 🔑 **Wi-Fi Launcher** (`launch-wifi-provision.sh`) | `roles/services/files/launch-wifi-provision.sh` | `/usr/local/bin/launch-wifi-provision.sh` | Triggered by boot check or `Ctrl+Win+W` |
 | 🪟 **Openbox Config** (`rc.xml`) | `roles/kiosk/files/rc.xml` | `/home/kiosk/.config/openbox/rc.xml` | Openbox Window Manager |
