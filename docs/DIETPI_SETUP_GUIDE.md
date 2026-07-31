@@ -6,12 +6,13 @@ This guide walks you step-by-step through downloading, flashing, and headlessly 
 
 ## 📑 Table of Contents
 1. [Download DietPi OS Image](#1-download-dietpi-os-image)
-2. [Flash to MicroSD Card or NVMe Drive](#2-flash-to-microsd-card-or-nvme-drive)
+2. [Flash to MicroSD Card](#2-flash-to-microsd-card)
 3. [Headless Wi-Fi & OpenSSH Pre-Configuration](#3-headless-wi-fi--openssh-pre-configuration)
 4. [First Boot & Automated Initial Setup](#4-first-boot--automated-initial-setup)
 5. [Connecting & Deploying Ansible](#5-connecting--deploying-ansible)
 6. [Real-Time Terminal Log Monitoring](#6-real-time-terminal-log-monitoring)
 7. [Updating an Existing Installation](#7-updating-an-existing-installation)
+8. [Full System Image Backup & Restoration](#8-full-system-image-backup--restoration)
 
 ---
 
@@ -26,13 +27,13 @@ This guide walks you step-by-step through downloading, flashing, and headlessly 
 
 ---
 
-## 2. Flash to MicroSD Card or NVMe Drive
+## 2. Flash to MicroSD Card
 
 Use a reliable image writing utility such as **Raspberry Pi Imager** or **BalenaEtcher**:
 
 1. Open **Raspberry Pi Imager**.
 2. Click **OS** $\rightarrow$ **Use Custom** and select your extracted `DietPi_RPi...img` file.
-3. Click **Storage** and select your target MicroSD card or USB/NVMe drive.
+3. Click **Storage** and select your target MicroSD card.
 4. Click **WRITE** to flash the OS image.
 
 > ⚠️ **Do not unplug the drive immediately after flashing!** Keep it connected to your PC for Step 3.
@@ -64,9 +65,14 @@ AUTO_SETUP_SSH_SERVER_INDEX=-1
 # Automatically reboot after firstboot installation completes
 AUTO_SETUP_AUTOMATED=1
 
-# Default SSH password is 'dietpi'. If customized after setup, update to 'screenflex'
-# AUTO_SETUP_GLOBAL_PASSWORD=screenflex
+# Pre-set global SSH and root password to 'screenflex' (prevents mandatory first-boot password change prompts)
+AUTO_SETUP_GLOBAL_PASSWORD=screenflex
 ```
+
+> ⚠️ **SSH Password & First-Boot Notice:**
+> - Unmodified DietPi images default to password `dietpi`. Leaving `AUTO_SETUP_GLOBAL_PASSWORD` commented out causes DietPi to prompt for password renewal on first login.
+> - Setting `AUTO_SETUP_GLOBAL_PASSWORD=screenflex` in `dietpi.txt` configures your password non-interactively on first boot and prevents password expiration/renewal scripts from triggering.
+> - Verify that `ansible_ssh_pass` in `inventory.ini` matches your target Pi's active password (`screenflex`).
 
 ### B. Configure `dietpi-wifi.txt` (Wi-Fi Credentials)
 Open `dietpi-wifi.txt` on the boot drive and enter your local Wi-Fi SSID and Passphrase:
@@ -84,7 +90,7 @@ aWIFI_KEYTYPE[0]='WPA-PSK'
 
 ## 4. First Boot & Automated Initial Setup
 
-1. Eject the MicroSD card / NVMe drive from your PC and insert it into the Raspberry Pi.
+1. Eject the MicroSD card from your PC and insert it into the Raspberry Pi.
 2. Connect your USB Camera and HDMI monitor.
 3. Connect power to boot the Raspberry Pi.
 4. **First-Boot Sequence:**
@@ -100,16 +106,16 @@ aWIFI_KEYTYPE[0]='WPA-PSK'
 Once the Pi reboots, find its assigned IP address from your router or via ARP scan:
 
 ### SSH Credentials:
-- **Default DietPi Image Password:** `dietpi`
-- **Customized Signage Password:** `screenflex`
+- **Target Pi Password:** `screenflex` (pre-configured in `inventory.ini`)
+- **Default Out-of-the-Box DietPi Image Password:** `dietpi` *(if `AUTO_SETUP_GLOBAL_PASSWORD` was omitted)*
 
 ### Run Provisioning Playbook
 
 On your control machine (WSL / Linux / macOS):
 
-1. Update `inventory.ini` and `group_vars/all.yml`:
+1. Update `inventory.ini`:
    - Set `ansible_host=<TARGET_PI_IP>` in `inventory.ini`.
-   - Set `ansible_ssh_pass=dietpi` (or `screenflex` if updated).
+   - Verify `ansible_ssh_pass=screenflex` (or set to `dietpi` if using a stock image).
 2. Run the playbook:
 
 ```bash
@@ -142,13 +148,13 @@ If your kiosk is **already installed and operating**, you **do not need to refla
 Ansible is fully **incremental and idempotent**. You can selectively deploy updates in seconds using tags.
 
 ### 📌 File Naming Rules for Updates:
-- **ScreenFlex Player App (`.deb`):** Does **NOT** require the exact same filename. The Ansible playbook uses dynamic matching (`screenflex-player_*_arm64.deb`). You can place any new version (e.g. `screenflex-player_1.0.6_arm64.deb` or `screenflex-player_2.0.0_arm64.deb`) in `roles/services/files/` and delete the old `.deb` file.
+- **ScreenFlex Player App (`.deb` / `.bin`):** Does **NOT** require the exact same filename. The Ansible playbook uses dynamic matching (`screenflex-player_*_arm64.deb` or `*.bin`). When updating, Ansible automatically stops any running kiosk service, purges/deletes previous `.bin` and `.deb` installer files and old application binaries from `/home/dietpi/` and `/opt/Screenflex Player`, performs a clean installation, cleans up installer files, and restarts the service.
 - **Python Scripts & System Configs:** **MUST** keep their exact filenames (`gesture_engine.py`, `overlay.py`, `rc.xml`) because systemd service units and Openbox bind directly to these fixed paths. Replace the file *content* while preserving the filename.
 
 ### Common Selective Update Commands
 
-#### A. Update ScreenFlex Player Application (.deb)
-To deploy an updated version of the ScreenFlex Player `.deb` package:
+#### A. Update ScreenFlex Player Application (.deb / .bin)
+To deploy an updated version of the ScreenFlex Player package cleanly:
 ```bash
 ansible-playbook -i inventory.ini playbooks/site.yml --tags "player"
 ```
@@ -183,3 +189,60 @@ To verify and update all system settings without touching user data:
 ```bash
 ansible-playbook -i inventory.ini playbooks/site.yml
 ```
+
+---
+
+## 8. Full System Image Backup & Restoration
+
+This section provides a step-by-step guide to streaming a full bit-for-bit raw disk backup (`.img.gz`) directly from a running Raspberry Pi over **SSH** to your workstation with live **gzip** compression. This allows you to clone a fully provisioned kiosk deployment without removing the MicroSD card.
+
+### A. Pre-Backup Optimization (Zeroing Free Space)
+
+Before backing up, zeroing unallocated block space on the Pi allows `gzip` compression to shrink the image file to only the actual data size:
+
+```bash
+# SSH into the Raspberry Pi as root
+ssh root@<TARGET_PI_IP>
+
+# Clean up APT cache & temporary logs
+apt-get clean
+journalctl --vacuum-time=1d
+
+# Fill unallocated free space with zeroes for maximum SD card compression
+dd if=/dev/zero of=/zero.small.status bs=1M status=progress || true; rm -f /zero.small.status
+exit
+```
+
+---
+
+### B. Remote SSH Live Disk Backup Command (`dd` + `gzip`)
+
+Run the following command from your **workstation terminal (Linux / macOS / WSL)** to create the compressed backup image (`screenflex_kiosk_backup.img.gz`):
+
+```bash
+ssh root@<TARGET_PI_IP> "dd if=/dev/mmcblk0 bs=4M status=progress" | gzip -c -9 > screenflex_kiosk_backup.img.gz
+```
+
+---
+
+### C. Decompressing the Backup Image Prior to Restoring
+
+Before flashing or restoring the backup image, run the `gzip` decompression command on your workstation terminal:
+
+```bash
+# Decompress screenflex_kiosk_backup.img.gz to raw .img file
+gzip -d screenflex_kiosk_backup.img.gz
+```
+> 💡 *Or keep `.img.gz` compressed if flashing directly via Raspberry Pi Imager or BalenaEtcher.*
+
+---
+
+### D. Restoring Backup Image to New Hardware (Raspberry Pi Imager / BalenaEtcher)
+
+1. Open **Raspberry Pi Imager** or **BalenaEtcher** on your workstation.
+2. Select **OS** $\rightarrow$ **Use Custom** (or **Flash from file**).
+3. Select your decompressed raw image file: `screenflex_kiosk_backup.img` (or direct `.img.gz` archive).
+4. Select your target MicroSD card.
+5. Click **WRITE** to flash the backup image.
+
+

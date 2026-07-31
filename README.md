@@ -18,12 +18,13 @@ All step-by-step instructions for flashing, pre-configuring, and maintaining Die
 
 ### Guide Sitemap:
 1. 📥 **[DietPi OS Image Download](docs/DIETPI_SETUP_GUIDE.md#1-download-dietpi-os-image):** Unified `DietPi_RPi234-ARMv8-Trixie.img.xz` image supporting both Pi 4 & 5.
-2. 💾 **[Flashing to SD/NVMe](docs/DIETPI_SETUP_GUIDE.md#2-flash-to-microsd-card-or-nvme-drive):** Flashing with Raspberry Pi Imager or Etcher.
+2. 💾 **[Flashing to MicroSD Card](docs/DIETPI_SETUP_GUIDE.md#2-flash-to-microsd-card):** Flashing with Raspberry Pi Imager or Etcher.
 3. 📶 **[Headless Wi-Fi & OpenSSH Pre-Configuration](docs/DIETPI_SETUP_GUIDE.md#3-headless-wi-fi--openssh-pre-configuration):** Setting up `dietpi.txt` and `dietpi-wifi.txt` before first boot.
 4. 🚀 **[Automated First Boot](docs/DIETPI_SETUP_GUIDE.md#4-first-boot--automated-initial-setup):** Non-interactive initialization sequence.
 5. 🛠️ **[Ansible Playbook Deployment](docs/DIETPI_SETUP_GUIDE.md#5-connecting--deploying-ansible):** Executing Ansible provisioning.
 6. 📺 **[Real-Time Terminal Log Monitoring](docs/DIETPI_SETUP_GUIDE.md#6-real-time-terminal-log-monitoring):** Streaming installation progress via `tail -f /var/log/dpkg.log`.
 7. 🔄 **[Updating Existing Installations](docs/DIETPI_SETUP_GUIDE.md#7-updating-an-existing-installation):** Fast, selective updates using tags (`--tags "player"`, `--tags "python"`).
+8. 💾 **[Full System Image Backup & Restoration](docs/DIETPI_SETUP_GUIDE.md#8-full-system-image-backup--restoration):** Streaming `.img.gz` live disk backup directly over SSH.
 
 ---
 
@@ -112,7 +113,7 @@ kiosk-1 ansible_host=<TARGET_PI_IP>
 
 [kiosks:vars]
 ansible_user=root
-ansible_ssh_pass=dietpi  # (or 'screenflex' if customized)
+ansible_ssh_pass=screenflex  # (or 'dietpi' if stock DietPi image)
 
 # 2. Run full playbook
 ansible-playbook -i inventory.ini playbooks/site.yml

@@ -120,19 +120,67 @@
     group: root
     mode: '0644'
 
-- name: Copy Screenflex Player deb package to /home/dietpi/
+- name: Stop screenflex-kiosk service before player update
+  systemd:
+    name: screenflex-kiosk.service
+    state: stopped
+  ignore_errors: true
+  tags: ["player", "services"]
+
+- name: Ensure no running screenflex-player process is locking binaries
+  shell: "killall -9 screenflex-player || true"
+  ignore_errors: true
+  tags: ["player", "services"]
+
+- name: Find previous Screenflex Player installer files (.deb and .bin) in /home/dietpi/
+  find:
+    paths: /home/dietpi
+    patterns:
+      - "screenflex-player_*_arm64.deb"
+      - "screenflex-player*.bin"
+      - "*.bin"
+  register: old_player_files
+  tags: ["player", "services"]
+
+- name: Delete previous Screenflex Player installer files (.deb and .bin)
+  file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ old_player_files.files }}"
+  tags: ["player", "services"]
+
+- name: Check if /home/dietpi/screenflex-player is a file (non-symlink)
+  stat:
+    path: /home/dietpi/screenflex-player
+  register: legacy_player_bin
+  tags: ["player", "services"]
+
+- name: Remove legacy screenflex-player file if it is not a symlink
+  file:
+    path: /home/dietpi/screenflex-player
+    state: absent
+  when: legacy_player_bin.stat.exists and not legacy_player_bin.stat.islnk
+  tags: ["player", "services"]
+
+- name: Remove previous /opt/Screenflex Player directory for clean installation
+  file:
+    path: "/opt/Screenflex Player"
+    state: absent
+  tags: ["player", "services"]
+
+- name: Copy Screenflex Player deb or bin package to /home/dietpi/
   copy:
     src: "{{ item }}"
     dest: "/home/dietpi/{{ item | basename }}"
     owner: root
     group: root
-    mode: '0644'
+    mode: '0755'
   with_fileglob:
     - "screenflex-player_*_arm64.deb"
+    - "screenflex-player*.bin"
   tags: ["player", "services"]
 
-
-- name: Check if Screenflex Player deb package is present
+- name: Check for Screenflex Player deb packages in /home/dietpi/
   find:
     paths: /home/dietpi
     patterns: "screenflex-player_*_arm64.deb"
@@ -146,6 +194,30 @@
   when: deb_files.matched > 0
   tags: ["player", "services"]
 
+- name: Check for Screenflex Player bin packages in /home/dietpi/
+  find:
+    paths: /home/dietpi
+    patterns:
+      - "screenflex-player*.bin"
+      - "*.bin"
+  register: bin_files
+  tags: ["player", "services"]
+
+- name: Execute Screenflex Player bin installer package
+  command: "{{ item.path }} --silent"
+  loop: "{{ bin_files.files }}"
+  when: bin_files.matched > 0
+  ignore_errors: true
+  tags: ["player", "services"]
+
+- name: Clean up installer packages from /home/dietpi/ after installation
+  file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ deb_files.files + bin_files.files }}"
+  when: (deb_files.matched | default(0) > 0) or (bin_files.matched | default(0) > 0)
+  tags: ["player", "services"]
+
 - name: Create screenflex-player symlink in /home/dietpi/
   file:
     src: "/opt/Screenflex Player/screenflex-player"
@@ -153,6 +225,15 @@
     state: link
     force: true
   tags: ["player", "services"]
+
+- name: Restart screenflex-kiosk service after clean player installation
+  systemd:
+    name: screenflex-kiosk.service
+    state: restarted
+    daemon_reload: true
+  ignore_errors: true
+  tags: ["player", "services"]
+
 
 
 
