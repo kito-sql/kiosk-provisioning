@@ -17,6 +17,12 @@
     regexp: '^include-system-site-packages ='
     line: 'include-system-site-packages = true'
 
+- name: Link system dist-packages into virtualenv site-packages
+  shell: |
+    SITE_DIR=$({{ venv_path }}/bin/python -c "import site; print(site.getsitepackages()[0])")
+    echo "/usr/lib/python3/dist-packages" > "${SITE_DIR}/dist-packages.pth"
+
+
 
 
 - name: Deploy requirements.txt

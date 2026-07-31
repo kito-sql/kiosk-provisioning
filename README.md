@@ -149,9 +149,9 @@ graph TD
 
 ### Target Device
 - **Hardware:** Raspberry Pi 4 / 5 (ARM64)
-- **OS:** Fresh [DietPi OS](https://dietpi.com/) installation
+- **OS:** Fresh [DietPi OS](docs/DIETPI_SETUP_GUIDE.md) installation
 - **Connectivity:** Network reachable with SSH enabled
-- **Credentials:** Root access (`root` / `flex`)
+- **Credentials:** Root access (`root` / default `dietpi` or custom `screenflex`)
 
 ### Control Machine
 - **OS:** Linux, macOS, or Windows (WSL)
@@ -163,7 +163,7 @@ graph TD
 
 ### 1. Configure Inventory
 
-Edit `inventory.ini` to set your target kiosk IP address:
+Edit `inventory.ini` to set your target kiosk IP address and SSH password:
 
 ```ini
 [kiosks]
@@ -171,7 +171,8 @@ kiosk-1 ansible_host=<kiosk-ip>
 
 [kiosks:vars]
 ansible_user=root
-ansible_ssh_pass=flex
+# Default DietPi SSH password is 'dietpi'. If customized after setup, update to 'screenflex'.
+ansible_ssh_pass=dietpi
 ansible_python_interpreter=/usr/bin/python3
 ```
 
@@ -197,10 +198,10 @@ ssh-copy-id root@<kiosk-ip>
 ansible-playbook -i inventory.ini playbooks/site.yml
 ```
 
-**Single Host Deployment** *(trailing comma is required)*:
-```bash
-ansible-playbook -i "<kiosk-ip>," -u root playbooks/site.yml
-```
+> 💡 **Real-Time Terminal Log Monitoring:** You can open a separate terminal window while Ansible is running to stream live package extraction and installation progress:
+> ```bash
+> ssh root@<kiosk-ip> "tail -f /var/log/dpkg.log"
+> ```
 
 ---
 
@@ -211,6 +212,11 @@ If your kiosk is **already installed and operating**, you **do not need to refla
 Ansible is fully **incremental and idempotent**. You can selectively deploy updates to specific subsystems in seconds using tag flags:
 
 ### 1. Selective Update Commands
+
+* **ScreenFlex Player App Only (.deb package update):**
+  ```bash
+  ansible-playbook -i inventory.ini playbooks/site.yml --tags "player"
+  ```
 
 * **Python Scripts Only (`gesture_engine.py`, `overlay.py`, `wifi_*.py`):**
   ```bash
@@ -237,6 +243,7 @@ Ansible is fully **incremental and idempotent**. You can selectively deploy upda
   ```bash
   ansible-playbook -i inventory.ini playbooks/site.yml
   ```
+
 
 ---
 

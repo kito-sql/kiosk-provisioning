@@ -127,18 +127,21 @@
     owner: root
     group: root
     mode: '0644'
+  tags: ["player", "services"]
 
 - name: Check if Screenflex Player deb package is present
   find:
     paths: /home/dietpi
     patterns: "screenflex-player_*_arm64.deb"
   register: deb_files
+  tags: ["player", "services"]
 
 - name: Install Screenflex Player deb package
   apt:
     deb: "{{ item.path }}"
   loop: "{{ deb_files.files }}"
   when: deb_files.matched > 0
+  tags: ["player", "services"]
 
 - name: Create screenflex-player symlink in /home/dietpi/
   file:
@@ -146,6 +149,8 @@
     dest: "/home/dietpi/screenflex-player"
     state: link
     force: true
+  tags: ["player", "services"]
+
 
 
 - name: Deploy systemd service unit files

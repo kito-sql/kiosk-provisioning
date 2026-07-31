@@ -33,7 +33,9 @@
       - xdotool
       - wmctrl
       - python3-pyqt5
+      - python3-pyqt5.sip
       - python3-opencv
+
       - python3-numpy
       - python3-venv
       - python3-pip

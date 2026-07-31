@@ -2,3 +2,4 @@ mediapipe>=0.10
 pynput>=1.7
 qasync>=0.27
 websockets>=15
+pyqt5-sip

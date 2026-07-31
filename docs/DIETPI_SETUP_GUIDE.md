@@ -10,7 +10,8 @@ This guide walks you step-by-step through downloading, flashing, and headlessly 
 3. [Headless Wi-Fi & OpenSSH Pre-Configuration](#3-headless-wi-fi--openssh-pre-configuration)
 4. [First Boot & Automated Initial Setup](#4-first-boot--automated-initial-setup)
 5. [Connecting & Deploying Ansible](#5-connecting--deploying-ansible)
-6. [Updating an Existing Installation](#6-updating-an-existing-installation)
+6. [Real-Time Terminal Log Monitoring](#6-real-time-terminal-log-monitoring)
+7. [Updating an Existing Installation](#7-updating-an-existing-installation)
 
 ---
 
@@ -62,8 +63,8 @@ AUTO_SETUP_SSH_SERVER_INDEX=-1
 # Automatically reboot after firstboot installation completes
 AUTO_SETUP_AUTOMATED=1
 
-# Global Passwords (Optional - Default is 'dietpi')
-# AUTO_SETUP_GLOBAL_PASSWORD=flex
+# Default SSH password is 'dietpi'. If customized after setup, update to 'screenflex'
+# AUTO_SETUP_GLOBAL_PASSWORD=screenflex
 ```
 
 ### B. Configure `dietpi-wifi.txt` (Wi-Fi Credentials)
@@ -96,10 +97,9 @@ aWIFI_KEYTYPE[0]='WPA-PSK'
 
 Once the Pi reboots, find its assigned IP address from your router or via ARP scan:
 
-```bash
-# Example SSH connection (Default password: 'dietpi' or 'flex')
-ssh root@<TARGET_PI_IP>
-```
+### SSH Credentials:
+- **Default DietPi Image Password:** `dietpi`
+- **Customized Signage Password:** `screenflex`
 
 ### Run Provisioning Playbook
 
@@ -107,7 +107,7 @@ On your control machine (WSL / Linux / macOS):
 
 1. Update `inventory.ini` and `group_vars/all.yml`:
    - Set `ansible_host=<TARGET_PI_IP>` in `inventory.ini`.
-   - Set `ansible_ssh_pass=dietpi` (or `flex` if changed).
+   - Set `ansible_ssh_pass=dietpi` (or `screenflex` if updated).
 2. Run the playbook:
 
 ```bash
@@ -116,40 +116,62 @@ ansible-playbook -i inventory.ini playbooks/site.yml
 
 ---
 
-## 6. Updating an Existing Installation
+## 6. Real-Time Terminal Log Monitoring
 
-If your kiosk is **already installed and running**, you **do not need to reflash or rebuild the OS image** to apply code fixes or system updates. 
+While Ansible is provisioning the kiosk stack in your main terminal window, you can view **real-time package extraction and system logs** in a separate terminal window:
 
-Ansible is designed to be **incremental and idempotent**. You can selectively update specific components in seconds using Ansible tags:
+```bash
+# Stream APT and dpkg package installation live from the Pi
+ssh root@<TARGET_PI_IP> "tail -f /var/log/dpkg.log"
+```
+
+Or run Ansible in verbose mode to see live task details:
+
+```bash
+ansible-playbook -v -i inventory.ini playbooks/site.yml
+```
+
+---
+
+## 7. Updating an Existing Installation
+
+If your kiosk is **already installed and operating**, you **do not need to reflash or rebuild the OS image** to apply code fixes, update the ScreenFlex app, or push system updates. 
+
+Ansible is fully **incremental and idempotent**. You can selectively deploy updates in seconds using tags:
 
 ### Common Selective Update Commands
 
-#### A. Rapid Python Script Update (Sub-10 Seconds)
+#### A. Update ScreenFlex Player Application (.deb)
+To deploy an updated version of the ScreenFlex Player `.deb` package:
+```bash
+ansible-playbook -i inventory.ini playbooks/site.yml --tags "player"
+```
+
+#### B. Rapid Python Script Update (Sub-10 Seconds)
 If you edited `gesture_engine.py`, `overlay.py`, or Wi-Fi scripts:
 ```bash
 ansible-playbook -i inventory.ini playbooks/site.yml --tags "python"
 ```
-> 💡 *Automatically reloads python scripts under `/home/` and restarts `gesture-engine.service`.*
 
-#### B. Services & Systemd Unit Updates
+#### C. Services & Systemd Unit Updates
 If you changed systemd `.service` files or helper scripts under `/usr/local/bin`:
 ```bash
 ansible-playbook -i inventory.ini playbooks/site.yml --tags "services"
 ```
 
-#### C. Kiosk UI & Openbox / X11 Config Updates
+#### D. Kiosk UI & Openbox / X11 Config Updates
 If you changed screen rotation, `rc.xml` key bindings, or display drivers:
 ```bash
 ansible-playbook -i inventory.ini playbooks/site.yml --tags "kiosk"
 ```
 
-#### D. Python Environment & Pip Packages
+#### E. Python Environment & Pip Packages
 If you added new PyPI packages to `requirements.txt`:
 ```bash
 ansible-playbook -i inventory.ini playbooks/site.yml --tags "python_env"
 ```
 
-#### E. Full System Refresh (Non-Destructive)
+#### F. Full System Refresh (Non-Destructive)
 To verify and update all system settings without touching user data:
 ```bash
 ansible-playbook -i inventory.ini playbooks/site.yml
