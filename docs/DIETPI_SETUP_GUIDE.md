@@ -59,8 +59,8 @@ AUTO_SETUP_NET_WIFI_ENABLED=1
 # Network adapter configuration (1 = DHCP)
 AUTO_SETUP_NET_USE_STATIC=0
 
-# Pre-install OpenSSH Server (recommended instead of Dropbear)
-AUTO_SETUP_SSH_SERVER_INDEX=-1
+# Pre-install OpenSSH Server (-2 = OpenSSH, -1 = Dropbear)
+AUTO_SETUP_SSH_SERVER_INDEX=-2
 
 # Automatically reboot after firstboot installation completes
 AUTO_SETUP_AUTOMATED=1
