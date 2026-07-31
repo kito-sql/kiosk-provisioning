@@ -2,17 +2,18 @@
 
 [![Ansible](https://img.shields.io/badge/Ansible-EE0000?style=for-the-badge&logo=ansible&logoColor=white)](#)
 [![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-C51A4A?style=for-the-badge&logo=Raspberry-Pi&logoColor=white)](#)
-[![DietPi](https://img.shields.io/badge/DietPi-005B96?style=for-the-badge&logo=linux&logoColor=white)](#)
+[![DietPi](https://img.shields.io/badge/DietPi-005B96?style=for-the-badge&logo=linux&logoColor=white)](docs/DIETPI_SETUP_GUIDE.md)
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](#)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7?style=for-the-badge&logo=google&logoColor=white)](#)
 
-> Automated **Ansible playbook fleet provisioning** for transforming a **DietPi OS Raspberry Pi 4 / 5** into a production-grade **ScreenFlex Signage Kiosk** powered by **MediaPipe real-time hand gesture tracking**.
+> Automated **Ansible playbook fleet provisioning** for transforming a **[DietPi OS](docs/DIETPI_SETUP_GUIDE.md)** Raspberry Pi 4 / 5 into a production-grade **ScreenFlex Signage Kiosk** powered by **MediaPipe real-time hand gesture tracking**.
 
 ---
 
 ## ⚡ Quick Start: 3-Step Setup for Fresh DietPi Images
 
-If you flash a fresh [DietPi OS](https://dietpi.com/) image onto a new Raspberry Pi, follow these 3 quick steps to fully provision the kiosk:
+If you flash a fresh **[DietPi OS](docs/DIETPI_SETUP_GUIDE.md)** image onto a new Raspberry Pi (see complete [DietPi OS Clean Setup & Headless Configuration Guide](docs/DIETPI_SETUP_GUIDE.md)), follow these 3 quick steps to fully provision the kiosk:
+
 
 ### **Step 1: Update Target IP**
 Open `inventory.ini` and `group_vars/all.yml` and set your Raspberry Pi's IP address:
@@ -203,17 +204,42 @@ ansible-playbook -i "<kiosk-ip>," -u root playbooks/site.yml
 
 ---
 
-## ⚡ Fast Script-Only Push
+## 🔄 Updating an Existing Installation
 
-To deploy Python script updates without re-running system and OS provisioning roles:
+If your kiosk is **already installed and operating**, you **do not need to reflash the SD card or rebuild the OS image** to push updates or bug fixes. 
 
-```bash
-ansible-playbook -i inventory.ini playbooks/site.yml --tags "python"
-```
+Ansible is fully **incremental and idempotent**. You can selectively deploy updates to specific subsystems in seconds using tag flags:
 
-> 💡 **Note:** Changing any Python script automatically triggers Ansible handlers to restart `gesture-engine.service`.
+### 1. Selective Update Commands
+
+* **Python Scripts Only (`gesture_engine.py`, `overlay.py`, `wifi_*.py`):**
+  ```bash
+  ansible-playbook -i inventory.ini playbooks/site.yml --tags "python"
+  ```
+  *(Automatically reloads scripts under `/home/` and triggers a clean restart of `gesture-engine.service`.)*
+
+* **Systemd Services & Binary Scripts (`/usr/local/bin/`):**
+  ```bash
+  ansible-playbook -i inventory.ini playbooks/site.yml --tags "services"
+  ```
+
+* **X11 Display, Openbox & Screen Rotation Settings:**
+  ```bash
+  ansible-playbook -i inventory.ini playbooks/site.yml --tags "kiosk"
+  ```
+
+* **Python Virtualenv & Dependencies (`requirements.txt`):**
+  ```bash
+  ansible-playbook -i inventory.ini playbooks/site.yml --tags "python_env"
+  ```
+
+* **Full Non-Destructive System Update:**
+  ```bash
+  ansible-playbook -i inventory.ini playbooks/site.yml
+  ```
 
 ---
+
 
 ## 🎮 Operations & Maintenance
 
