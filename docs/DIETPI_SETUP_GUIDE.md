@@ -79,6 +79,7 @@ aWIFI_KEYTYPE[0]='WPA-PSK'
 
 > 🔒 **Note:** Ensure your Wi-Fi SSID and password do not contain unescaped quotes.
 
+
 ---
 
 ## 4. First Boot & Automated Initial Setup
