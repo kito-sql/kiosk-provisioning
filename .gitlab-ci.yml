@@ -1,0 +1,41 @@
+# ==============================================================================
+# ScreenFlex Kiosk Provisioning CI/CD Pipeline
+# Automated validation for Ansible playbooks, Python scripts, and Shell wrappers
+# ==============================================================================
+
+stages:
+  - validate
+
+ansible-lint-and-syntax:
+  stage: validate
+  image: python:3.11-slim
+  before_script:
+    - pip install --no-cache-dir ansible ansible-lint
+  script:
+    - ansible-playbook --syntax-check playbooks/site.yml
+    - ansible-lint playbooks/site.yml
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+python-code-quality:
+  stage: validate
+  image: python:3.11-slim
+  before_script:
+    - pip install --no-cache-dir ruff
+  script:
+    - ruff check roles/services/files/*.py
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+shellscript-audit:
+  stage: validate
+  image: koalaman/shellcheck-alpine:latest
+  script:
+    - shellcheck roles/services/files/screenflex-kiosk || true
+    - shellcheck roles/services/files/screenflex-boot-session || true
+    - shellcheck roles/services/files/*.sh || true
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
