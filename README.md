@@ -1,131 +1,143 @@
-# 🖥️ DietPi Kiosk & Gesture Control Signage Provisioning
+# Kiosk Provisioning
 
-[![Ansible](https://img.shields.io/badge/Ansible-EE0000?style=for-the-badge&logo=ansible&logoColor=white)](#)
-[![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-C51A4A?style=for-the-badge&logo=Raspberry-Pi&logoColor=white)](#)
-[![DietPi](https://img.shields.io/badge/DietPi-005B96?style=for-the-badge&logo=linux&logoColor=white)](docs/DIETPI_SETUP_GUIDE.md)
-[![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](#)
-[![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7?style=for-the-badge&logo=google&logoColor=white)](#)
+Ansible playbooks that turn a Raspberry Pi 4 or 5 running **DietPi OS** into a **ScreenFlex signage kiosk** with MediaPipe hand gesture control.
 
-> Automated **Ansible playbook fleet provisioning** for transforming a **[DietPi OS](docs/DIETPI_SETUP_GUIDE.md)** Raspberry Pi 4 / 5 into a production-grade **ScreenFlex Signage Kiosk** powered by **MediaPipe real-time hand gesture tracking**.
+> **New device?** Start with the [DietPi setup guide](docs/DIETPI_SETUP_GUIDE.md). It covers flashing, first boot, deployment, updates and backups.
 
----
+## Contents
 
-## 📖 Complete Setup & Maintenance Guide
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Updating a kiosk](#updating-a-kiosk)
+- [Architecture](#architecture)
+- [Ansible roles](#ansible-roles)
+- [Where files are installed](#where-files-are-installed)
+- [Project structure](#project-structure)
+- [Setup guide](#setup-guide)
 
-All step-by-step instructions for flashing, pre-configuring, and maintaining DietPi OS are in the dedicated setup guide:
+## Features
 
-👉 **[DietPi OS Clean Setup & Headless Configuration Guide (docs/DIETPI_SETUP_GUIDE.md)](docs/DIETPI_SETUP_GUIDE.md)**
+- **Gesture control:** real-time hand tracking with an on-screen overlay.
+- **Hot-pluggable camera:** a `udev` rule starts the gesture engine when the camera is connected, and stops it when unplugged.
+- **Wi-Fi setup screen:** appears at boot when needed, or at any time with `Ctrl + Win + W`.
+- **Kiosk display:** unprivileged X11 session with Openbox, picom and portrait rotation.
+- **Stable rendering:** the player uses SwiftShader software rendering, avoiding GPU driver problems.
+- **Reproducible Python:** `uv` manages a Python 3.11 environment at `/home/.venv`.
 
-### Guide Sitemap:
-1. 📥 **[DietPi OS Image Download](docs/DIETPI_SETUP_GUIDE.md#1-download-dietpi-os-image):** Unified `DietPi_RPi234-ARMv8-Trixie.img.xz` image supporting both Pi 4 & 5.
-2. 💾 **[Flashing to MicroSD Card](docs/DIETPI_SETUP_GUIDE.md#2-flash-to-microsd-card):** Flashing with Raspberry Pi Imager or Etcher.
-3. 📶 **[Headless Wi-Fi & OpenSSH Pre-Configuration](docs/DIETPI_SETUP_GUIDE.md#3-headless-wi-fi--openssh-pre-configuration):** Setting up `dietpi.txt` and `dietpi-wifi.txt` before first boot.
-4. 🚀 **[Automated First Boot](docs/DIETPI_SETUP_GUIDE.md#4-first-boot--automated-initial-setup):** Non-interactive initialization sequence.
-5. 🛠️ **[Ansible Playbook Deployment](docs/DIETPI_SETUP_GUIDE.md#5-connecting--deploying-ansible):** Executing Ansible provisioning.
-6. 📺 **[Real-Time Terminal Log Monitoring](docs/DIETPI_SETUP_GUIDE.md#6-real-time-terminal-log-monitoring):** Streaming installation progress via `tail -f /var/log/dpkg.log`.
-7. 🔄 **[Updating Existing Installations](docs/DIETPI_SETUP_GUIDE.md#7-updating-an-existing-installation):** Fast, selective updates using tags (`--tags "player"`, `--tags "python"`).
-8. 💾 **[Full System Image Backup & Restoration](docs/DIETPI_SETUP_GUIDE.md#8-full-system-image-backup--restoration):** Streaming `.img.gz` live disk backup directly over SSH.
+## Quick start
 
----
+You need Ansible on your computer, and a Pi running DietPi that you can reach over SSH.
 
-## ✨ Key Features
+**1. Set the target in `inventory.ini`:**
 
-- **MediaPipe Gesture Engine** — Real-time hand tracking and spatial gesture overlay for interactive kiosk displays.
-- **Dynamic Hot-Pluggable Hardware** — `udev` rule integration (`BindsTo=dev-video0.device`) automatically manages `gesture-engine.service` on camera plug/unplug.
-- **Interactive Wi-Fi Provisioning Overlay** — Fallback UI and interactive setup triggered at boot or dynamically via emergency hotkey (`Ctrl + Win + W`).
-- **Optimized Display Stack** — Unprivileged X11 (`DISPLAY=:0`) running Openbox window manager, `picom` compositor, and portrait mode screen rotation.
-- **Accelerated CPU Rendering** — Chromium kiosk running ScreenFlex Player via SwiftShader CPU rendering (`--use-gl=swiftshader --disable-gpu`).
-- **Modern Python Tooling** — Managed via `uv` with reproducible Python 3.11 virtual environments locked at `/home/.venv`.
-
----
-
-## 🏗️ Architecture & Boot Order
-
-```mermaid
-graph TD
-    A[Power On / Boot] --> B[Network Interfaces eth0/wlan0]
-    B --> C[Splash Screen: screenflex-framebuffer-splash]
-    C --> D[Kiosk X11 Session: Openbox + picom]
-    D --> E{Ethernet Active?}
-    E -- No --> F[Wi-Fi Provisioning Overlay]
-    E -- Yes --> G[ScreenFlex Player Kiosk Chromium]
-    F --> G
-    G --> H[udev Detection: /dev/video0]
-    H --> I[gesture-engine.service & MediaPipe Overlay]
-```
-
-### Ansible Roles Breakdown
-
-| Role | Tag | Purpose & Responsibilities |
-|---|---|---|
-| `common` | `common`, `system` | Configures 2 GB swap file, installs 30+ APT packages (Chromium, Openbox, picom, OpenCV, PyQt5, Flask, etc.) |
-| `network` | `network`, `system` | Sets up `eth0` network interfaces, NetworkManager config, USB camera udev rules, and disables unused kernel modules |
-| `kiosk` | `kiosk` | Provisions `kiosk` system user, Openbox `rc.xml`, picom compositor, Xorg configs, and portrait rotation scripts |
-| `python_env` | `python_env` | Installs `uv` package manager, sets up Python 3.11 virtualenv at `/home/.venv`, and pins dependencies |
-| `services` | `services`, `python`, `player` | Deploys Python gesture/Wi-Fi scripts, systemd unit files & drop-ins, boot splash, and installs ScreenFlex Player .deb |
-
----
-
-## 🧩 Core OS Components & File Placements
-
-| Component / File | Repository Source Path | Target Raspberry Pi System Path | Systemd Service / Trigger |
-|---|---|---|---|
-| 🖥️ **ScreenFlex Player App** | `roles/services/files/screenflex-player_*` | `/home/dietpi/` $\rightarrow$ `/opt/Screenflex Player/` | Installed cleanly via `apt` / `.bin` |
-| 🚀 **Kiosk Launcher** (`screenflex-kiosk`) | `roles/services/files/screenflex-kiosk` | `/usr/local/bin/screenflex-kiosk` | `screenflex-kiosk.service` |
-| 🖐️ **Gesture Engine** (`gesture_engine.py`) | `roles/services/files/gesture_engine.py` | `/home/gesture_engine.py` | `gesture-engine.service` *(udev trigger on `/dev/video0`)* |
-| 🎨 **Gesture Overlay** (`overlay.py`) | `roles/services/files/overlay.py` | `/home/overlay.py` | `gesture-overlay.service` |
-| 🎯 **MediaPipe Model** (`hand_landmarker.task`) | `roles/services/files/hand_landmarker.task` | `/home/hand_landmarker.task` | Used by `gesture_engine.py` |
-| 📶 **Wi-Fi Scripts** (`wifi_*.py`) | `roles/services/files/wifi_*.py` | `/opt/wifi-provision/` | Launched via `launch-wifi-provision.sh` |
-| 🔑 **Wi-Fi Launcher** (`launch-wifi-provision.sh`) | `roles/services/files/launch-wifi-provision.sh` | `/usr/local/bin/launch-wifi-provision.sh` | Triggered by boot check or `Ctrl+Win+W` |
-| 🪟 **Openbox Config** (`rc.xml`) | `roles/kiosk/files/rc.xml` | `/home/kiosk/.config/openbox/rc.xml` | Openbox Window Manager |
-| 🌫️ **Picom Config** (`picom.conf`) | `roles/kiosk/files/picom.conf` | `/home/kiosk/.config/picom.conf` | `picom` compositor |
-| 🔌 **Udev Rule** (`99-gesture-camera.rules`) | `roles/network/files/99-gesture-camera.rules` | `/etc/udev/rules.d/99-gesture-camera.rules` | Triggers `gesture-engine.service` |
-
----
-
-## 📂 Repository Structure
-
-```text
-.
-├── docs/
-│   └── DIETPI_SETUP_GUIDE.md # Complete DietPi setup, Wi-Fi pre-config & update guide
-├── group_vars/
-│   └── all.yml               # Global configuration variables (user, python version, venv path)
-├── inventory.ini             # Target host definitions & SSH parameters
-├── playbooks/
-│   └── site.yml              # Main Ansible orchestration playbook
-└── roles/
-    ├── common/               # Core OS dependencies & swap configuration
-    ├── kiosk/                # Display manager, Openbox, picom & desktop configuration
-    ├── network/              # NetworkManager setup & USB udev rules
-    ├── python_env/           # Python 3.11 & uv environment setup
-    └── services/             # Application scripts, systemd services & ScreenFlex player
-```
-
----
-
-## ⚡ Quick Deployment Commands
-
-```bash
-# 1. Update target IP in inventory.ini
+```ini
 [kiosks]
 kiosk-1 ansible_host=<TARGET_PI_IP>
 
 [kiosks:vars]
 ansible_user=root
-ansible_ssh_pass=screenflex  # (or 'dietpi' if stock DietPi image)
-
-# 2. Run full playbook
-ansible-playbook -i inventory.ini playbooks/site.yml
-
-# 3. Stream real-time installation logs in a separate terminal window
-ssh root@<TARGET_PI_IP> "tail -f /var/log/dpkg.log"
-
-# 4. Selective update commands for existing installations:
-ansible-playbook -i inventory.ini playbooks/site.yml --tags "player"   # Update ScreenFlex .deb app
-ansible-playbook -i inventory.ini playbooks/site.yml --tags "python"   # Update Python gesture scripts
-ansible-playbook -i inventory.ini playbooks/site.yml --tags "services" # Update systemd unit files
-ansible-playbook -i inventory.ini playbooks/site.yml --tags "kiosk"    # Update Openbox / display rules
+ansible_ssh_pass=<YOUR_PI_PASSWORD>
 ```
 
-For complete step-by-step setup instructions, see **[docs/DIETPI_SETUP_GUIDE.md](docs/DIETPI_SETUP_GUIDE.md)**.
+Use a unique password for each deployment, and never commit a real one. SSH keys or [Ansible Vault](https://docs.ansible.com/ansible/latest/vault_guide/index.html) are safer.
+
+**2. Run the playbook:**
+
+```bash
+ansible-playbook -i inventory.ini playbooks/site.yml
+```
+
+**3. Optionally, follow the installation from another terminal:**
+
+```bash
+ssh root@<TARGET_PI_IP> "tail -f /var/log/dpkg.log"
+```
+
+## Updating a kiosk
+
+Use a tag to update only one part:
+
+| Tag | What it updates |
+|---|---|
+| `player` | ScreenFlex player |
+| `python` | Gesture and Wi-Fi scripts |
+| `services` | systemd services |
+| `kiosk` | Openbox and display settings |
+
+```bash
+ansible-playbook -i inventory.ini playbooks/site.yml --tags "python"
+```
+
+## Architecture
+
+```mermaid
+graph TD
+    A[Power on] --> B[Network: eth0 / wlan0]
+    B --> C[Splash screen]
+    C --> D[X11 session: Openbox + picom]
+    D --> E{Ethernet active?}
+    E -- No --> F[Wi-Fi setup screen]
+    E -- Yes --> G[ScreenFlex player]
+    F --> G
+    G --> H[Camera detected: /dev/video0]
+    H --> I[Gesture engine and overlay]
+```
+
+## Ansible roles
+
+| Role | Tags | What it does |
+|---|---|---|
+| `common` | `common`, `system` | Sets up swap and installs system packages |
+| `network` | `network`, `system` | Configures networking, camera rules and unused kernel modules |
+| `kiosk` | `kiosk` | Creates the `kiosk` user and configures the display |
+| `python_env` | `python_env` | Installs `uv`, Python 3.11 and pinned dependencies |
+| `services` | `services`, `python`, `player` | Installs the scripts, systemd services, splash screen and player |
+
+## Where files are installed
+
+<details>
+<summary>Show source and target paths</summary>
+
+Unless noted, source files are in `roles/services/files/`.
+
+| Component | Source | Path on the Pi | Started by |
+|---|---|---|---|
+| ScreenFlex player | `screenflex-player_*` | `/opt/Screenflex Player/` | Kiosk launcher |
+| Kiosk launcher | `screenflex-kiosk` | `/usr/local/bin/screenflex-kiosk` | `screenflex-kiosk.service` |
+| Gesture engine | `gesture_engine.py` | `/home/gesture_engine.py` | `gesture-engine.service`, when the camera is detected |
+| Gesture overlay | `overlay.py` | `/home/overlay.py` | `gesture-overlay.service` |
+| Hand model | `hand_landmarker.task` | `/home/hand_landmarker.task` | Gesture engine |
+| Wi-Fi scripts | `wifi_*.py` | `/opt/wifi-provision/` | Wi-Fi launcher |
+| Wi-Fi launcher | `launch-wifi-provision.sh` | `/usr/local/bin/launch-wifi-provision.sh` | Boot check or `Ctrl + Win + W` |
+| Openbox config | `roles/kiosk/files/rc.xml` | `/home/kiosk/.config/openbox/rc.xml` | Openbox |
+| Picom config | `roles/kiosk/files/picom.conf` | `/home/kiosk/.config/picom.conf` | picom |
+| Camera rule | `roles/network/files/99-gesture-camera.rules` | `/etc/udev/rules.d/99-gesture-camera.rules` | udev |
+
+</details>
+
+## Project structure
+
+```text
+.
+├── docs/DIETPI_SETUP_GUIDE.md  # Full setup and maintenance guide
+├── group_vars/all.yml          # Kiosk user, Python version and paths
+├── inventory.ini               # Target devices
+├── playbooks/site.yml          # Main playbook
+└── roles/
+    ├── common/                 # System packages and swap
+    ├── kiosk/                  # Display and window manager
+    ├── network/                # Networking and camera rules
+    ├── python_env/             # Python environment
+    └── services/               # Scripts, services and player
+```
+
+## Setup guide
+
+1. [Download DietPi](docs/DIETPI_SETUP_GUIDE.md#1-download-dietpi-os-image)
+2. [Flash the microSD card](docs/DIETPI_SETUP_GUIDE.md#2-flash-to-microsd-card)
+3. [Configure Wi-Fi and SSH](docs/DIETPI_SETUP_GUIDE.md#3-headless-wi-fi--openssh-pre-configuration)
+4. [First boot](docs/DIETPI_SETUP_GUIDE.md#4-first-boot--automated-initial-setup)
+5. [Deploy with Ansible](docs/DIETPI_SETUP_GUIDE.md#5-connecting--deploying-ansible)
+6. [Monitor the logs](docs/DIETPI_SETUP_GUIDE.md#6-real-time-terminal-log-monitoring)
+7. [Update an existing installation](docs/DIETPI_SETUP_GUIDE.md#7-updating-an-existing-installation)
+8. [Back up and restore](docs/DIETPI_SETUP_GUIDE.md#8-full-system-image-backup--restoration)
